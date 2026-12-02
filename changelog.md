@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.2.1 — 2026-12-02
+
+- **Fix: the jobs page kept its first page numbers after a search or filter.** Searching for
+  "Technology Specialist" showed "No jobs" with pages 1 2 3 … 24 under it, and a search with 104
+  results still offered 24 pages. The Bricks pagination element was built without its AJAX option,
+  so it never joined the filters and nothing redrew it. `Build\Site` now sets `ajax` on it: the
+  numbers follow every search and filter, disappear when there's one page or none, and paging keeps
+  the search (`/jobs/page/2/?q=substitute`). Checked in WebKit and Chromium.
+
 ## 2.2.0 — 2026-11-28
 
 Sort the jobs list by pay or most recent.

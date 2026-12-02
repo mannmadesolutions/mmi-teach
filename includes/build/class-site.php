@@ -1182,7 +1182,9 @@ final class Site {
 										self::job_card()['kids'],
 										array( 'mt-job' )
 									),
-									Kit::el( 'pagination', array( 'queryId' => $q ) ),
+									// AJAX makes it a filter instance, so a filter or search redraws it; without it the
+									// first page load's page count stays (24 pages under "No jobs").
+									Kit::el( 'pagination', array( 'queryId' => $q, 'ajax' => true ) ),
 								),
 								'mt-results'
 							),
