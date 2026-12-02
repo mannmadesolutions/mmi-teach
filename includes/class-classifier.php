@@ -117,14 +117,57 @@ final class Classifier {
 		'teacher'    => 'Teacher',
 		'substitute' => 'Substitute teacher',
 		'aide'       => 'Aide / paraprofessional',
+		'staff'      => 'School staff',
 	);
 
-	/** Aide (WECAN type "Assistant/Aide" or an aide title), substitute teacher, or teacher. */
+	/** WECAN position types that are teaching jobs; every other type is school staff. */
+	private const TEACHING_TYPES = array( 'Teacher', 'Teacher Leader', 'Substitute Teachers' );
+
+	/**
+	 * WECAN position type => the staff area shown on /jobs/ (Board::staff_type() gives the same
+	 * names to other boards' titles). WECAN's "Assistant/Aide" bus, health and recess aides take
+	 * the area their title names.
+	 */
+	public const STAFF_AREAS = array(
+		'Administrator'                 => 'Administration',
+		'Therapists and Pupil Services' => 'Therapists & pupil services',
+		'Nurse'                         => 'Nursing & health',
+		'Clerical'                      => 'Office & clerical',
+		'Computer Support'              => 'Technology',
+		'Custodial/Maintenance'         => 'Custodial & maintenance',
+		'Food Service'                  => 'Food service',
+		'Bus Drivers/Transportation'    => 'Transportation',
+		'Coach'                         => 'Coaching',
+		'Co-Curricula Advisory'         => 'Club & activity advisor',
+		'Community Recreation'          => 'Recreation & child care',
+		'Other'                         => 'Other school staff',
+	);
+
+	/**
+	 * Aide (a classroom-aide title, or WECAN's "Assistant/Aide" type minus bus, health and recess
+	 * aides), substitute teacher, teacher (WECAN's teaching types, or a teaching title elsewhere),
+	 * or school staff for every other job.
+	 */
 	public static function role( string $title, string $position_type, string $sub_kind ): string {
-		if ( 'Assistant/Aide' === $position_type || Sources\Board::is_aide( $title ) ) {
+		if ( Sources\Board::is_aide( $title ) ) {
 			return 'aide';
 		}
+		// WECAN's "Other" type also holds early-childhood teachers ("Early Head Start Teacher"), so a
+		// teaching title counts there, unless it's recreation ("Water Aerobics Instructor").
+		$other_teaching = 'Other' === $position_type && Sources\Board::is_teaching( $title ) && ! in_array( Sources\Board::staff_type( $title ), array( 'Community Recreation', 'Coach' ), true );
+		if ( ! $other_teaching && ! in_array( $position_type, self::TEACHING_TYPES, true ) ) {
+			return 'staff';
+		}
 		return '' === $sub_kind ? 'teacher' : 'substitute';
+	}
+
+	/** The staff area of a school-staff posting (see STAFF_AREAS); '' for any other role. */
+	public static function staff_area( string $role, string $title, string $position_type ): string {
+		if ( 'staff' !== $role ) {
+			return '';
+		}
+		$type = isset( self::STAFF_AREAS[ $position_type ] ) && 'Other' !== $position_type ? $position_type : Sources\Board::staff_type( $title );
+		return self::STAFF_AREAS[ $type ];
 	}
 
 	/**
@@ -144,8 +187,8 @@ final class Classifier {
 		}
 		$role = self::role( $row['title'], $row['position_type'], $kind );
 		$said = implode( ' ', array( $row['title'], $row['url'] ?? '', $row['apply_url'] ?? '', $details['summary'] ?? '', $details['agency_text'] ?? '' ) );
-		if ( 'aide' === $role ) {
-			// Employer routes in agencies.json are for substitute teachers; for aides only the posting's own words count.
+		if ( 'aide' === $role || 'staff' === $role ) {
+			// Employer routes in agencies.json are for substitute teachers; for aides and other staff only the posting's own words count.
 			$named  = Agencies::mentioned( $said );
 			$agency = 1 === count( $named )
 				? array( 'agency' => $named[0], 'basis' => 'posting' )
@@ -153,7 +196,8 @@ final class Classifier {
 		} else {
 			$agency = Agencies::for_posting( $row['employer'], $kind, $said );
 		}
-		$subject = self::subject( $row['title'], $row['position_type'], $details['licenses'] ?? array() );
+		// Subjects are teaching subjects ("Physical Ed & Health" isn't a coach's or nurse's subject).
+		$subject = 'staff' === $role ? self::OTHER : self::subject( $row['title'], $row['position_type'], $details['licenses'] ?? array() );
 		$band    = self::grade_band( $row['title'], $row['location'] );
 		$req     = Requirements::for_posting(
 			array_merge(

@@ -32,11 +32,12 @@ final class Isolved extends Board {
 		$rows = array();
 		foreach ( $data['data']['jobs'] as $job ) {
 			$title = (string) ( $job['title'] ?? '' );
-			$fac   = 'Faculty' === ( $job['classification'] ?? '' );
-			if ( empty( $job['id'] ) || ! ( $fac ? ( ! self::is_excluded( $title ) || self::is_aide( $title ) ) : '' !== self::role( $title ) ) ) {
+			if ( empty( $job['id'] ) ) {
 				continue;
 			}
-			$rows[] = $this->row(
+			// "Faculty" postings are teaching jobs even when the title doesn't say teacher ("Math Faculty").
+			$faculty = 'Faculty' === ( $job['classification'] ?? '' ) && ! self::is_excluded( $title ) && ! self::is_aide( $title );
+			$rows[]  = $this->row(
 				(string) $job['id'],
 				$title,
 				'Cristo Rey Jesuit High School Milwaukee',
@@ -48,7 +49,7 @@ final class Isolved extends Board {
 					'pay_text'    => self::pay_text( $job ),
 					'url'         => esc_url_raw( (string) ( $job['jobUrl'] ?? '' ) ),
 					'apply_url'   => esc_url_raw( (string) ( $job['jobUrl'] ?? '' ) ),
-				)
+				) + ( $faculty ? array( 'position_type' => 'Teacher' ) : array() )
 			);
 		}
 		return $rows;

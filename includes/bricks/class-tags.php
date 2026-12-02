@@ -327,7 +327,8 @@ final class Tags {
 			case 'type':
 				return esc_html( Jobs::JOB_TYPES[ $meta( '_mt_sub_kind' ) ] ?? '' );
 			case 'role':
-				return esc_html( Classifier::ROLES[ $meta( '_mt_role' ) ] ?? '' );
+				// A staff job's chip names its area ("Food service"), which says more than "School staff".
+				return esc_html( $meta( '_mt_area' ) ?: ( Classifier::ROLES[ $meta( '_mt_role' ) ] ?? '' ) );
 			case 'posted':
 				return esc_html( sprintf( __( 'Posted %s', 'mmi-teach' ), $date( $meta( '_mt_posted' ) ) ) );
 			case 'closes':

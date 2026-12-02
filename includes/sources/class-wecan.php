@@ -12,8 +12,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * system most Wisconsin districts and many private schools post to.
  *
  * Reads the public vacancy search (no account). The grid endpoint ignores its employer
- * filter, so this reads every teaching posting in the state and leaves county filtering to
- * Places; that's one or two requests per refresh.
+ * filter, so this reads every posting in the state and leaves county filtering to Places;
+ * that's a handful of requests per refresh.
  */
 final class Wecan implements Source {
 
@@ -21,14 +21,19 @@ final class Wecan implements Source {
 	private const PAGE_SIZE = 500;
 
 	/**
-	 * WECAN position types read: Teacher, Teacher Leader, Substitute Teachers, Assistant/Aide
-	 * (5, read off the public search form 2026-11-24). Type 5 also holds bus, health-room,
-	 * recess and clerical aides; Board::is_aide() keeps only classroom aides.
+	 * Every WECAN position type, read off the public search form 2026-12-02: Administrator 1,
+	 * Teacher 2, Therapists and Pupil Services 4, Assistant/Aide 5, Clerical 6, Computer Support 7,
+	 * Custodial/Maintenance 8, Food Service 9, Community Recreation 10, Co-Curricula Advisory 14,
+	 * Coach 16, Substitute Teachers 17, Bus Drivers/Transportation 18, Other 19, Nurse 20,
+	 * Teacher Leader 21. Classifier::role() sorts them into teacher, substitute, aide and staff.
+	 *
+	 * Read as two searches: asked for all 16 at once (about 3,400 postings), WECAN's server runs
+	 * past its 30-second limit on most pages and answers 403. Each group alone takes 12-20 s a page.
 	 */
-	private const POSITION_TYPES = array( 2, 21, 17, 5 );
-
-	/** WECAN's label for type 5. */
-	private const AIDE_TYPE = 'Assistant/Aide';
+	private const POSITION_TYPES = array(
+		'teaching' => array( 2, 21, 17, 5 ),
+		'staff'    => array( 1, 4, 6, 7, 8, 9, 10, 14, 16, 18, 19, 20 ),
+	);
 
 	public function id(): string {
 		return 'wecan';
@@ -43,21 +48,30 @@ final class Wecan implements Source {
 	}
 
 	public function fetch(): array {
-		try {
-			return $this->read_grid();
-		} catch ( \UnexpectedValueException $e ) {
-			// A posting opened or closed between pages shifts the paging; one fresh read settles it.
-			return $this->read_grid();
+		$rows = array();
+		foreach ( self::POSITION_TYPES as $types ) {
+			try {
+				$rows += $this->read_grid( $types );
+			} catch ( \UnexpectedValueException $e ) {
+				// A posting opened or closed between pages shifts the paging; one fresh read settles it.
+				$rows += $this->read_grid( $types );
+			}
 		}
+		return array_values( $rows );
 	}
 
-	/** Every page of the grid, de-duplicated by vacancy ID; throws when the count doesn't add up. */
-	private function read_grid(): array {
+	/**
+	 * Every page of the grid for these position types, keyed by vacancy ID; throws when the count
+	 * doesn't add up.
+	 *
+	 * @param int[] $types WECAN position type IDs.
+	 */
+	private function read_grid( array $types ): array {
 		$rows  = array();
 		$total = null;
 		$page  = 1;
 		do {
-			$html = Http::post( self::BASE . '/Vacancy/ShowPublicSearchGrid', $this->grid_query( $page ), 120 );
+			$html = Http::post( self::BASE . '/Vacancy/ShowPublicSearchGrid', $this->grid_query( $page, $types ), 120 );
 			if ( ! preg_match( '/Displaying\s+[\d,]+\s*-\s*[\d,]+\s+of\s+([\d,]+)\s+records/i', $html, $m ) ) {
 				if ( stripos( $html, 'no-results' ) !== false || stripos( $html, 'No records' ) !== false ) {
 					throw new \RuntimeException( 'WECAN returned no vacancies at all, which it never does; treating as an outage.' );
@@ -78,13 +92,7 @@ final class Wecan implements Source {
 		if ( count( $rows ) !== $total ) {
 			throw new \UnexpectedValueException( sprintf( 'WECAN said %d vacancies but %d were read.', $total, count( $rows ) ) );
 		}
-		// Filtered only after the count check, so a short read still throws.
-		return array_values(
-			array_filter(
-				$rows,
-				static fn( $row ) => self::AIDE_TYPE !== $row['position_type'] || Board::is_aide( $row['title'] )
-			)
-		);
+		return $rows;
 	}
 
 	public function fetch_details( string $source_id ): array {
@@ -152,8 +160,12 @@ final class Wecan implements Source {
 		return $details;
 	}
 
-	/** Form body for one page of the public grid; repeated keys need manual encoding. */
-	private function grid_query( int $page ): string {
+	/**
+	 * Form body for one page of the public grid; repeated keys need manual encoding.
+	 *
+	 * @param int[] $types WECAN position type IDs.
+	 */
+	private function grid_query( int $page, array $types ): string {
 		$pairs = array(
 			array( 'KeywordSearchField', '' ),
 			array( 'pageNumber', (string) $page ),
@@ -163,7 +175,7 @@ final class Wecan implements Source {
 			array( 'isSortAscending', 'true' ),
 			array( 'isMobile', 'false' ),
 		);
-		foreach ( self::POSITION_TYPES as $type ) {
+		foreach ( $types as $type ) {
 			$pairs[] = array( 'SelectedPositionTypes', (string) $type );
 		}
 		return implode( '&', array_map( static fn( $p ) => rawurlencode( $p[0] ) . '=' . rawurlencode( $p[1] ), $pairs ) );

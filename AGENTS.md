@@ -9,6 +9,10 @@
 - Every heading in an admin table sorts; ID is the first column (owner rules).
 - Bump `Version` + `MMI_TEACH_VERSION` and add a `changelog.md` entry for every change (one bump per session).
 - Agencies: posting text beats curated routes; never mark a sub job's agency without a source. Routes in data/agencies.json are for daily substitute teachers unless `by_kind` says otherwise; aides get an agency only from the posting's own words.
+- Scope: every school job from every source (owner, 2026-12-02). Teacher, substitute and aide jobs
+  get Wisconsin's rules; every other posting is role `staff` with an area (`Classifier::STAFF_AREAS`),
+  and its requirements are only what the posting states: no degree rule, no inferred license, fit
+  "Read the posting". Don't add rules for staff jobs without a public source per entry.
 - Requirements: label every part with its basis (posted, text, rule, inferred); never present an inferred license as the posting's own requirement. New WECAN license names must be mapped in data/licenses.json (`wecan` lists).
 - `data/rules.json`: every entry needs a public https source, `verified_on` and `confidence`; disputed facts get `conflict`. Never put anything from a person's own emails or applications in this public repo.
 - Never collect SSNs, ID/I-9 documents, bank, tax, medical or TB results, criminal history, or files. Forms use fixed options, not free text, wherever such data could be typed.

@@ -88,7 +88,7 @@ final class Refresher {
 			'listed' => 0,
 		);
 		try {
-			$rows = $source->fetch();
+			$rows = array_values( array_filter( $source->fetch(), static fn( $r ) => ! Sources\Board::not_a_job( (string) $r['title'] ) ) );
 		} catch ( \Throwable $e ) {
 			$result['error'] = $e->getMessage();
 			$this->say( "{$id}: {$e->getMessage()}" );

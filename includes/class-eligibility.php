@@ -20,12 +20,15 @@ final class Eligibility {
 	public const CHECK = 'check';
 	public const STEPS = 'steps';
 	public const LATER = 'later';
+	/** School staff jobs: the site has no rules to judge them by, so it points to the posting. */
+	public const POSTING = 'posting';
 
 	public const LABELS = array(
-		self::NOW   => 'You qualify',
-		self::CHECK => 'You probably qualify',
-		self::STEPS => 'You can qualify in weeks',
-		self::LATER => 'Not this one yet',
+		self::NOW     => 'You qualify',
+		self::CHECK   => 'You probably qualify',
+		self::STEPS   => 'You can qualify in weeks',
+		self::LATER   => 'Not this one yet',
+		self::POSTING => 'Read the posting',
 	);
 
 	/** Education ranks (Profile::EDU order) and the rank each degree requirement needs. */
@@ -86,6 +89,9 @@ final class Eligibility {
 		switch ( $job['role'] ) {
 			case 'aide':
 				$r = self::aide( $job, $p );
+				break;
+			case 'staff':
+				$r = self::staff( $job, $p );
 				break;
 			case 'substitute':
 				$r = 'long_term' === $job['sub_kind'] ? self::long_term_sub( $job, $p ) : self::sub( $job, $p );
@@ -300,6 +306,39 @@ final class Eligibility {
 		return array( $status, $reasons, $gaps, $maybe );
 	}
 
+	/**
+	 * School staff jobs (office, custodial, food service, coaching, nursing, administration…).
+	 * Wisconsin's teaching rules don't apply and the site has none of its own for them, so only a
+	 * degree the posting states is checked; the rest is left to the posting.
+	 */
+	private static function staff( array $job, array $p ): array {
+		$need = self::NEED_RANK[ $job['degree'] ] ?? 0;
+		if ( '' !== $job['degree'] && self::EDU_RANK[ $p['edu'] ] < $need ) {
+			$gap = array(
+				'high_school' => 'high_school',
+				'associate'   => 'associate_degree',
+				'bachelor'    => 'bachelor_degree',
+			)[ $job['degree'] ] ?? '';
+			return array(
+				self::LATER,
+				array( sprintf( __( 'The posting asks for a %s.', 'mmi-teach' ), strtolower( Requirements::DEGREES[ $job['degree'] ] ?? $job['degree'] ) ) ),
+				$gap ? array( $gap ) : array(),
+			);
+		}
+		$reasons = array();
+		$asks    = self::license_names( $job['licenses'] );
+		if ( $asks ) {
+			$reasons[] = sprintf( __( 'The posting asks for: %s.', 'mmi-teach' ), $asks );
+		}
+		$reasons[] = __( 'This site checks the requirements for teacher, substitute and aide jobs only. Read the posting for what this job needs.', 'mmi-teach' );
+		return array( self::POSTING, $reasons, array() );
+	}
+
+	/** "School Psychologist, Principal": the first three license names a job lists. */
+	private static function license_names( array $licenses ): string {
+		return implode( ', ', array_slice( array_map( static fn( $l ) => (string) ( $l['short'] ?? $l['title'] ?? '' ), array_filter( $licenses, 'is_array' ) ), 0, 3 ) );
+	}
+
 	/* ---------- one job, requirement by requirement ---------- */
 
 	/** How each part of a job's requirements is known, for the "what this job needs" list. */
@@ -325,18 +364,26 @@ final class Eligibility {
 		$edu       = $p ? self::EDU_RANK[ $p['edu'] ] : 0;
 		$need      = self::NEED_RANK[ $job['degree'] ] ?? 0;
 		$epp_ok    = $p && $p['epp'] && '20' === $p['age'] && 'substitute' === $job['role'] && 'associate' === $job['degree'];
-		$rows[]    = array(
-			'id'     => 'degree',
-			'title'  => Requirements::DEGREES[ $job['degree'] ] ?? __( 'Degree', 'mmi-teach' ),
-			'state'  => $state( $edu >= $need || $epp_ok ),
-			'note'   => trim( ( self::BASIS[ $job['degree_basis'] ] ?? '' ) . ( $epp_ok && $edu < $need ? ' ' . __( 'Teacher-prep students qualify through their program instead.', 'mmi-teach' ) : '' ) ),
-			'detail' => $job['degree_note'],
-		);
+		// A staff job states a degree or has none to show (no Wisconsin rule to fall back on).
+		if ( '' !== $job['degree'] ) {
+			$rows[] = array(
+				'id'     => 'degree',
+				'title'  => Requirements::DEGREES[ $job['degree'] ] ?? __( 'Degree', 'mmi-teach' ),
+				'state'  => $state( $edu >= $need || $epp_ok ),
+				'note'   => trim( ( self::BASIS[ $job['degree_basis'] ] ?? '' ) . ( $epp_ok && $edu < $need ? ' ' . __( 'Teacher-prep students qualify through their program instead.', 'mmi-teach' ) : '' ) ),
+				'detail' => $job['degree_note'],
+			);
+		}
 
 		$areas = self::job_areas( $job );
 		$names = implode( ', ', array_slice( array_map( static fn( $l ) => $l['short'] ?? $l['title'], $areas ), 0, 3 ) );
 		$cred  = $p['cred'] ?? 'none';
-		if ( 'aide' === $job['role'] ) {
+		if ( 'staff' === $job['role'] ) {
+			$asks   = self::license_names( $job['licenses'] );
+			$rows[] = $asks
+				? array( 'id' => 'license', 'title' => sprintf( __( 'License or certificate: %s', 'mmi-teach' ), $asks ), 'state' => 'unknown', 'note' => self::BASIS[ $job['license_basis'] ] ?? '', 'detail' => '' )
+				: array( 'id' => 'license', 'title' => __( 'Anything else: see the posting', 'mmi-teach' ), 'state' => 'unknown', 'note' => __( 'This site checks teacher, substitute and aide requirements only', 'mmi-teach' ), 'detail' => '' );
+		} elseif ( 'aide' === $job['role'] ) {
 			$sepa   = in_array( 'sepa', array_column( $job['licenses'], 'key' ), true );
 			$rows[] = $sepa
 				? array( 'id' => 'license', 'title' => __( 'Special Education Program Aide license', 'mmi-teach' ), 'state' => $state( in_array( $cred, array( 'sepa', 'wi_license', 'long_term' ), true ) || 'done' === Profile::task( 'sepa_license', $tasks )[0] ), 'note' => self::BASIS[ $job['license_basis'] ] ?? '', 'detail' => '' )
@@ -384,6 +431,9 @@ final class Eligibility {
 		);
 		$out = array();
 		foreach ( Classifier::ROLES as $role => $label ) {
+			if ( ! isset( $typical[ $role ] ) ) {
+				continue; // School staff jobs have no typical requirements to judge.
+			}
 			$job = $typical[ $role ] + array( 'employer' => '', 'title' => '', 'degree_note' => '', 'license_basis' => 'none' );
 			$r   = self::for_job( $job, $p, $tasks );
 			// For the role overview, a teaching license someone already holds counts in any area.

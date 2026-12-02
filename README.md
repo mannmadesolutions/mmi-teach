@@ -1,8 +1,9 @@
 # MMI Teach — School Jobs, Eligibility and Applications
 
-A WordPress plugin, built for Bricks Builder, that collects every open K-12 **teacher, substitute
-teacher and aide** job in **Milwaukee, Waukesha and Racine counties, Wisconsin**, tells each
-visitor which jobs they qualify for, lists every Wisconsin requirement between them and their
+A WordPress plugin, built for Bricks Builder, that collects every open K-12 **school job**
+(teachers, substitute teachers and aides, plus office, custodial, food-service, transportation,
+coaching, nursing, pupil-services and administrative staff) in **Milwaukee, Waukesha and Racine
+counties, Wisconsin**, tells each visitor which teacher, substitute and aide jobs they qualify for, lists every Wisconsin requirement between them and their
 first day, and lets them save applications before finishing each one on the employer's own site.
 
 Live demo: teach.mannmade.us. Applications are saved on the site and **not sent to employers**.
@@ -53,10 +54,11 @@ or TB results, criminal history (Wis. Stat. 111.335), uploaded files.
 ## How it works
 
 - **`Refresher`** reads every source (cron every 3 hours), **`Classifier`** works out role
-  (teacher, substitute, aide), county, subject, grade, sub kind, pay and requirements, and
-  **`Jobs::sync()`** mirrors the open, in-area, de-duplicated postings into `mt_job` posts with
-  seven taxonomies, writing only what changed. Closed jobs keep their post (`_mt_open = 0`).
-- **`Eligibility`** judges a person against a job (now / check / steps / later, with reasons,
+  (teacher, substitute, aide, school staff), staff area, county, subject, grade, sub kind, pay and
+  requirements, and **`Jobs::sync()`** mirrors the open, in-area, de-duplicated postings into
+  `mt_job` posts with eight taxonomies, writing only what changed. Closed jobs keep their post (`_mt_open = 0`).
+- **`Eligibility`** judges a person against a job (now / check / steps / later, or "read the
+  posting" for school staff jobs, which Wisconsin's teaching rules don't cover; with reasons,
   missing items and the combined time and cost); **`Checklist`** turns that and the onboarding
   steps into one list; **`Profile`** keeps answers and ticks.
 - **Bricks integration** (`includes/bricks/`): dynamic tags (`{mt_*}`, `{mt_job_*}`,

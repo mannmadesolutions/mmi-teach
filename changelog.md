@@ -1,7 +1,55 @@
 # Changelog
 
-## 2.2.1 — 2026-12-02
+## 2.3.0 — 2026-12-02
 
+Every school job, not only teaching jobs. The owner found a WAWM "Technology Specialist" posting
+open on WECAN but missing here, and asked for every job from every source (choice made the same
+day: all school jobs, with a School staff role and a filter by area).
+
+- **WECAN, all 16 position types** (was Teacher, Teacher Leader, Substitute Teachers and classroom
+  aides). The other twelve held about 348 open postings in the three counties on 2026-12-02:
+  coaching 139, custodial 42, other 31, therapists and pupil services 29, administrators 27,
+  club advisors 19, food service 18, recreation 17, clerical 12, transportation 8, nurses 5,
+  computer support 1. WECAN's bus, health and recess aides, dropped before, are now staff jobs.
+  Asked for all 16 types in one search (about 3,400 postings statewide), WECAN's server runs
+  past its 30-second limit on most pages and answers 403, so `Wecan::fetch()` reads two searches
+  (the four teaching types, then the twelve others), each with its own count check.
+- **More aides and teachers found:** WECAN aides titled "EA", "Educational Support", "Early
+  Childhood Assistant" or "1:1" are aides now (the old classroom-aide filter dropped them), and
+  WECAN's "Other" type holds early-childhood teachers ("Early Head Start Teacher"), so a teaching
+  title there counts as teaching unless it's recreation ("Water Aerobics Instructor"). On the
+  boards, titles naming only a grade ("4th Grade"), a long-term sub or a library media specialist
+  are teaching jobs, and "Assistant/Associate Teacher" is an aide.
+- **Not jobs, dropped from every source** (`Board::not_a_job()`): general applications,
+  talent pools, student-teaching placements and internships.
+- **The other boards keep every posting** (MPS, Paycom, Paycor, Lever, Breezy, iSolved) instead of
+  teaching and aide titles only; iSolved's "Faculty" postings stay teaching jobs. UCC and
+  Penfield also run human-services, senior, adult-day and clinic programs, so their other staff
+  jobs count only at a location that names a school (`Paycom::SCHOOL_SITES_ONLY`). The Archdiocese
+  page also lists parish, cemetery and charity jobs, so it keeps the Education and Teaching
+  categories plus any posting whose title or place names a school or academy.
+- **New role "School staff"** (`Classifier::role()`): any posting that isn't a teaching type or a
+  classroom-aide title. A "Substitute Custodian" is staff, not a substitute teacher. Each staff job
+  has an area (`Classifier::STAFF_AREAS`: Administration, Therapists & pupil services, Nursing &
+  health, Office & clerical, Technology, Custodial & maintenance, Food service, Transportation,
+  Coaching, Club & activity advisor, Recreation & child care, Other school staff) from WECAN's type,
+  or from the title on other boards (`Board::staff_type()`). It's a new taxonomy `mt_area`, the
+  "Staff area" filter on /jobs/, and the job card's role chip.
+- **Requirements for staff jobs are the posting's own:** a degree or license it states, never a
+  Wisconsin rule or an inferred license, and no routes. The fit is a new status, "Read the
+  posting" (`Eligibility::POSTING`), except when the posting asks for a degree the person lacks
+  ("Not this one yet"). Staff jobs don't count toward "You can apply to N now". The job card says
+  "Asks for: See the posting" unless the posting names a degree or license.
+- **Checklist:** references, interview, background check, physical exam and TB questionnaire,
+  the three required trainings, bloodborne pathogens, I-9, tax forms and pay now list "staff" in
+  `data/rules.json` (their sources already cover every school employee). Teaching credentials,
+  DPI fingerprints, transcripts and MPS's sub drug test don't.
+- **Copy:** the home and jobs pages and the requirements table name school staff jobs; README updated.
+- **Result on 2026-12-02:** 913 open jobs (was 467): 245 teacher, 97 substitute, 150 aide and
+  421 school staff, including the WAWM Technology Specialist.
+- **Tests:** eligibility.php checks roles, areas, board titles, aide and "Other" titles, what
+  isn't a job, the staff fit, the staff requirement list, the staff checklist and staff
+  requirements.
 - **Fix: the jobs page kept its first page numbers after a search or filter.** Searching for
   "Technology Specialist" showed "No jobs" with pages 1 2 3 … 24 under it, and a search with 104
   results still offered 24 pages. The Bricks pagination element was built without its AJAX option,

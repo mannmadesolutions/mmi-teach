@@ -20,6 +20,7 @@ final class Jobs {
 	/** Taxonomy => [label, plural label]. Every one is a filter on /jobs/. */
 	public const TAXONOMIES = array(
 		'mt_role'     => array( 'Role', 'Roles' ),
+		'mt_area'     => array( 'Staff area', 'Staff areas' ),
 		'mt_job_type' => array( 'Job type', 'Job types' ),
 		'mt_county'   => array( 'County', 'Counties' ),
 		'mt_employer' => array( 'Employer', 'Employers' ),
@@ -353,6 +354,7 @@ final class Jobs {
 			'_mt_open'          => '1',
 			'_mt_closed_at'     => '',
 			'_mt_role'          => $role,
+			'_mt_area'          => Classifier::staff_area( $role, (string) $row['title'], (string) $row['position_type'] ),
 			'_mt_sub_kind'      => (string) $row['sub_kind'],
 			'_mt_employer'      => $row['employer'],
 			'_mt_school'        => $school,
@@ -384,6 +386,7 @@ final class Jobs {
 		}
 		$terms = array(
 			'mt_role'     => array( Classifier::ROLES[ $role ] ?? '' ),
+			'mt_area'     => array( $meta['_mt_area'] ),
 			'mt_job_type' => array( self::JOB_TYPES[ (string) $row['sub_kind'] ] ?? '' ),
 			'mt_county'   => array( $county ? $county . ' County' : '' ),
 			'mt_employer' => array( $row['employer'] ),
@@ -477,6 +480,15 @@ final class Jobs {
 	/** What a job asks for, in a few words, for the job card. */
 	private static function credential_label( string $role, string $kind, string $sector, array $req ): string {
 		$keys = array_column( (array) ( $req['licenses'] ?? array() ), 'key' );
+		if ( 'staff' === $role ) {
+			// Only what the posting states; the rest is on the employer's page.
+			$named = array_values( array_filter( array_map( static fn( $l ) => (string) ( $l['short'] ?? $l['title'] ?? '' ), (array) ( $req['licenses'] ?? array() ) ) ) );
+			if ( $named ) {
+				return $named[0] . ( count( $named ) > 1 ? ' +' . ( count( $named ) - 1 ) : '' );
+			}
+			$degree = (string) ( $req['degree'] ?? '' );
+			return '' !== $degree && 'none' !== $degree ? ( Requirements::DEGREES[ $degree ] ?? '' ) : __( 'See the posting', 'mmi-teach' );
+		}
 		if ( 'aide' === $role ) {
 			return in_array( 'sepa', $keys, true ) ? __( 'High-school diploma + program aide license', 'mmi-teach' ) : __( 'High-school diploma; no license', 'mmi-teach' );
 		}

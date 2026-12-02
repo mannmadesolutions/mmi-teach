@@ -15,8 +15,8 @@ final class Pages {
 
 	/** slug => [title, SEO title, meta description]. 'home' is the front page. */
 	public const PAGES = array(
-		'home'            => array( 'Home', 'School jobs in Milwaukee, Waukesha and Racine counties', 'Open teacher, substitute and aide jobs in southeast Wisconsin, a two-minute check of what you qualify for, and a checklist of every Wisconsin requirement.' ),
-		'jobs'            => array( 'Jobs', 'Open school jobs', 'Every open teacher, substitute teacher and aide job in Milwaukee, Waukesha and Racine counties, refreshed every three hours.' ),
+		'home'            => array( 'Home', 'School jobs in Milwaukee, Waukesha and Racine counties', 'Every open school job in southeast Wisconsin, from teachers, substitutes and aides to office, custodial, coaching and nursing staff, plus a two-minute check of what you qualify for and a checklist of every Wisconsin requirement.' ),
+		'jobs'            => array( 'Jobs', 'Open school jobs', 'Every open school job in Milwaukee, Waukesha and Racine counties, from teachers, substitutes and aides to office, custodial, coaching and nursing staff, refreshed every three hours.' ),
 		'check'           => array( 'Check what I qualify for', 'What school jobs can I apply for?', 'Six questions show which Wisconsin school jobs you can apply for today, and the quickest steps to the rest.' ),
 		'checklist'       => array( 'My checklist', 'Your checklist to start working in a Wisconsin school', 'Every requirement between you and your first day: licenses, background checks, TB screening, trainings and paperwork, with cost, time and sources.' ),
 		'join'            => array( 'Create an account', 'Create an account', 'Create a free account to save applications and keep your checklist on any device.' ),

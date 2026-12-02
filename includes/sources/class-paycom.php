@@ -25,6 +25,13 @@ final class Paycom extends Board {
 		'35A75A95E82BE3D9B242D113166B2E41' => 'Messmer High School',
 	);
 
+	/**
+	 * Clients that also run non-school programs (UCC's human services, senior and adult-day
+	 * centers; Penfield's birth-to-three clinic): their other staff jobs count only at a location
+	 * that names a school ("Bruce Guadalupe Elementary", "Acosta Middle School").
+	 */
+	private const SCHOOL_SITES_ONLY = array( 'CA382F966749E8D17241DC2E78C3B094', '5241567E0360ABC57CD458404DF87D32' );
+
 	public function id(): string {
 		return 'paycom';
 	}
@@ -79,7 +86,8 @@ final class Paycom extends Board {
 			foreach ( $data['jobPostingPreviews'] as $job ) {
 				$title = (string) ( $job['jobTitle'] ?? '' );
 				$id    = (string) ( $job['jobId'] ?? '' );
-				if ( '' === $id || '' === self::role( $title ) ) {
+				$where = (string) ( $job['locations'] ?? '' );
+				if ( '' === $id || ( in_array( $key, self::SCHOOL_SITES_ONLY, true ) && 'staff' === self::role( $title ) && ! self::names_school( $where ) ) ) {
 					continue;
 				}
 				$url    = 'https://www.paycomonline.net/v4/ats/web.php/jobs/ViewJobDetails?job=' . rawurlencode( $id ) . '&clientkey=' . $key;
@@ -87,7 +95,7 @@ final class Paycom extends Board {
 					$key . '-' . $id,
 					$title,
 					$employer,
-					(string) ( $job['locations'] ?? '' ),
+					$where,
 					array(
 						'appointment' => self::appointment( (string) ( $job['positionType'] ?? '' ) ),
 						'posted_date' => self::date( $job['postedOn'] ?? '' ),

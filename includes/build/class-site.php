@@ -370,7 +370,7 @@ final class Site {
 						'%root%[data-state="check"], %root%[data-state="maybe"], %root%[data-state="interview"] { background: var(--mt-amber-soft); color: var(--mt-amber); }',
 						'%root%[data-state="steps"], %root%[data-state="saved"], %root%[data-state="finished"], %root%[data-state="started"] { background: var(--mt-blue-soft); color: var(--mt-blue); }',
 						'%root%[data-state="later"], %root%[data-state="need"], %root%[data-state="expired"] { background: var(--mt-red-soft); color: var(--mt-red); }',
-						'%root%[data-state="todo"], %root%[data-state="na"], %root%[data-state="closed"] { background: var(--mt-mist); color: var(--mt-slate); }',
+						'%root%[data-state="todo"], %root%[data-state="na"], %root%[data-state="closed"], %root%[data-state="posting"], %root%[data-state="unknown"] { background: var(--mt-mist); color: var(--mt-slate); }',
 					)
 				),
 			)
@@ -1006,7 +1006,7 @@ final class Site {
 				array(
 					self::p( 'Milwaukee · Waukesha · Racine counties', 'mt-eyebrow', 'mt-eyebrow--light' ),
 					self::h( 'Find a school job, and see exactly what it takes to start', 'h1', 'mt-h1', 'mt-h1--light' ),
-					self::p( '{mt_open_count} open teacher, substitute and aide jobs, a two-minute check of what you qualify for, and one checklist of Wisconsin’s requirements. Free, and no account needed to look.', 'mt-lead', 'mt-lead--light' ),
+					self::p( '{mt_open_count} open school jobs, from teaching to the front office, a two-minute check of what you qualify for, and one checklist of Wisconsin’s requirements. Free, and no account needed to look.', 'mt-lead', 'mt-lead--light' ),
 					self::div( array( self::btn( 'Check what I qualify for', '/check/', array( 'mt-btn', 'mt-btn--light' ) ), self::btn( 'Browse {mt_open_count} open jobs', '/jobs/', array( 'mt-btn', 'mt-btn--ghost' ) ) ), 'mt-row' ),
 					self::p( '{mt_updated} from WECAN, Milwaukee Public Schools and six other public job boards.', 'mt-small', 'mt-small--light' ),
 				),
@@ -1100,6 +1100,7 @@ final class Site {
 			array(
 				self::div( array( $label( 'Search' ), Kit::el( 'filter-search', array( 'filterQueryId' => $q, 'filterNiceName' => 'q', 'placeholder' => 'Title, school, subject…', 'filterInputDebounce' => 400, 'filterMinChars' => 2 ) ) ) ),
 				self::div( array( $label( 'Role' ), $tax( 'filter-radio', 'mt_role', 'role', array( 'filterLabelAll' => 'All roles' ) ) ) ),
+				self::div( array( $label( 'Staff area' ), $tax( 'filter-checkbox', 'mt_area', 'area' ) ) ),
 				self::div( array( $label( 'Job type' ), $tax( 'filter-checkbox', 'mt_job_type', 'type' ) ) ),
 				self::div( array( $label( 'County' ), $tax( 'filter-checkbox', 'mt_county', 'county' ) ) ),
 				self::div( array( $label( 'Subject' ), $tax( 'filter-select', 'mt_subject', 'subject', array( 'filterLabelAll' => 'Any subject' ) ) ) ),
@@ -1132,7 +1133,7 @@ final class Site {
 			self::sec(
 				array(
 					self::h( 'Open school jobs', 'h1' ),
-					self::p( '{mt_open_count} teacher, substitute and aide jobs in Milwaukee, Waukesha and Racine counties. {mt_updated}.', 'mt-lead' ),
+					self::p( '{mt_open_count} teacher, substitute, aide and school staff jobs in Milwaukee, Waukesha and Racine counties. {mt_updated}.', 'mt-lead' ),
 					self::only(
 						array( self::span( 'Answer six questions to see which of these you qualify for.' ), self::btn( 'Check what I qualify for', '/check/', array( 'mt-btn', 'mt-btn--small' ) ) ),
 						array( array( '{mt_has_profile}', 'empty' ) ),
@@ -1819,7 +1820,7 @@ final class Site {
 					}
 					$rows .= '<tr><td><strong>' . esc_html( $i['title'] ) . '</strong></td><td data-label="Why">' . esc_html( $i['why'] ) . '</td><td data-label="Time">' . esc_html( $i['time']['label'] ) . '</td><td data-label="Cost">' . esc_html( $i['cost']['label'] ) . '</td><td data-label="Source"><a href="' . esc_url( $i['source'] ) . '">' . esc_html( (string) wp_parse_url( $i['source'], PHP_URL_HOST ) ) . '</a></td></tr>';
 				}
-				return '<p>These apply to teachers, substitutes and aides alike unless noted. Requirements marked “confirm with the employer” are ones where sources disagree.</p><table><thead><tr><th>Requirement</th><th>Why</th><th>Time</th><th>Cost</th><th>Source</th></tr></thead><tbody>' . $rows . '</tbody></table>'
+				return '<p>These apply to teachers, substitutes and aides alike unless noted; the hiring, screening, training and paperwork steps apply to other school staff too. Requirements marked “confirm with the employer” are ones where sources disagree.</p><table><thead><tr><th>Requirement</th><th>Why</th><th>Time</th><th>Cost</th><th>Source</th></tr></thead><tbody>' . $rows . '</tbody></table>'
 					. '<h2>What employers can’t ask</h2><p>Under Wis. Stat. 111.335, employers can’t ask about arrests on an application, and can use a conviction only when it relates substantially to the job (schools may refuse anyone with an unpardoned felony). This site asks nothing about criminal history.</p>';
 		}
 		return '';

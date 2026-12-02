@@ -75,8 +75,10 @@ final class Requirements {
 			$degree = self::degree_in_text( $text );
 			$basis  = $degree ? 'text' : '';
 		}
-		$rule = self::degree_rule( $row, $sub_kind );
-		if ( ! $degree ) {
+		// School staff jobs have no Wisconsin degree rule: only what the posting says counts.
+		$staff = 'staff' === ( $row['role'] ?? '' );
+		$rule  = $staff ? array( 'degree' => '', 'note' => '' ) : self::degree_rule( $row, $sub_kind );
+		if ( ! $degree && ! $staff ) {
 			[ $degree, $basis ] = array( $rule['degree'], 'rule' );
 		}
 
@@ -96,7 +98,7 @@ final class Requirements {
 			$lbasis   = $licenses ? 'text' : '';
 		}
 		if ( ! $licenses ) {
-			$licenses = self::inferred_licenses( $row, $sub_kind );
+			$licenses = $staff ? array() : self::inferred_licenses( $row, $sub_kind );
 			$lbasis   = $licenses ? 'inferred' : 'none';
 		}
 
@@ -317,9 +319,12 @@ final class Requirements {
 		return array_values( array_unique( $out ) );
 	}
 
-	/** Other ways in, when the license isn't held yet (teaching jobs only; pupil services have none). */
+	/** Other ways in, when the license isn't held yet (teaching jobs only; pupil services and school staff have none). */
 	private static function routes( array $row, string $sub_kind, array $licenses ): array {
 		$tax = self::taxonomy();
+		if ( 'staff' === ( $row['role'] ?? '' ) ) {
+			return array();
+		}
 		if ( 'aide' === ( $row['role'] ?? '' ) ) {
 			return $tax['routes']['aide'] ?? array();
 		}

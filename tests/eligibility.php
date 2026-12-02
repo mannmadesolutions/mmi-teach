@@ -112,6 +112,46 @@ $ok( 'now' === $r['status'], 'permit ticked done → now' );
 $r = Eligibility::for_job( $sub, Profile::sanitize( array( 'edu' => 'associate' ) + $base ), array( 'sub_training' => array( 'done', '2020-01-01', '', '' ), 'sub_permit' => array( 'done', '2020-01-01', '2023-01-01', 'dpi' ) ) );
 $ok( 'steps' === $r['status'] && array( 'sub_permit' ) === $r['gaps'], 'expired permit → steps again' );
 
+/* ---------- school staff ---------- */
+$C = '\MMI_Teach\Classifier';
+$ok( 'staff' === $C::role( 'Technology Specialist', 'Computer Support', '' ), 'WECAN Computer Support → school staff' );
+$ok( 'staff' === $C::role( 'Substitute Custodian', 'Custodial/Maintenance', 'daily' ), 'substitute custodian is staff, not a substitute teacher' );
+$ok( 'staff' === $C::role( 'Bus Aide', 'Assistant/Aide', '' ), 'WECAN bus aide → school staff' );
+$ok( 'aide' === $C::role( 'Special Education Paraprofessional', 'Assistant/Aide', '' ), 'paraprofessional stays an aide' );
+$ok( 'aide' === $C::role( '26-27 Classroom 4K EA - AM (54%)', 'Assistant/Aide', '' ) && 'aide' === $C::role( 'Educational Support - Title I', 'Assistant/Aide', '' ) && 'aide' === $C::role( 'Special Education 1:1', 'Assistant/Aide', '' ), 'WECAN aides named EA, educational support or 1:1 are aides' );
+$ok( 'staff' === $C::role( 'Recess Monitor', 'Assistant/Aide', '' ), 'recess monitor is staff' );
+$ok( 'teacher' === $C::role( 'Early Head Start Teacher', 'Other', '' ) && 'staff' === $C::role( 'Water Aerobics Instructor', 'Other', '' ), 'WECAN Other: teaching titles teach, recreation instructors don’t' );
+$ok( 'teacher' === $C::role( 'Grade 3 Teacher', 'Teacher', '' ) && 'substitute' === $C::role( 'Daily Substitute Teacher', 'Substitute Teachers', 'daily' ), 'teaching types unchanged' );
+$ok( 'Technology' === $C::staff_area( 'staff', 'Technology Specialist', 'Computer Support' ), 'staff area from the WECAN type' );
+$ok( 'Transportation' === $C::staff_area( 'staff', 'Bus Aide', 'Assistant/Aide' ), 'bus aide area from its title' );
+$ok( '' === $C::staff_area( 'teacher', 'Grade 3 Teacher', 'Teacher' ), 'no staff area for teachers' );
+$B = '\MMI_Teach\Sources\Board';
+$ok( 'Food Service' === $B::staff_type( 'Food Service Assistant Cook' ), 'board title: assistant cook → food service' );
+$ok( 'Clerical' === $B::staff_type( 'Parish Administrative Assistant' ), 'board title: administrative assistant → clerical, not administrator' );
+$ok( 'Coach' === $B::staff_type( 'Head Men’s Varsity Lacrosse Coach' ), 'board title: lacrosse coach → coach' );
+$ok( 'Administrator' === $B::staff_type( 'Elementary School Principal' ), 'board title: principal → administrator' );
+$ok( 'staff' === $B::role( 'Custodian' ) && 'teacher' === $B::role( 'Math Teacher' ) && 'aide' === $B::role( 'Paraprofessional' ), 'board roles: staff, teacher, aide' );
+$ok( 'teacher' === $B::role( '4th Grade' ) && 'teacher' === $B::role( 'Long-Term Substitute' ) && 'teacher' === $B::role( 'Library Media Specialist' ), 'board titles naming only a grade, a long-term sub or a library media specialist are teaching' );
+$ok( 'staff' === $B::role( 'Substitute Custodian' ) && 'teacher' === $B::role( 'Daily Substitute' ), 'a substitute is a teacher unless the title names other work' );
+$ok( 'aide' === $B::role( 'Assistant Teacher' ) && 'staff' === $B::role( 'Assistant Teacher-Extended Care Program' ), 'assistant teacher is an aide, except in extended care' );
+$ok( 'Recreation & child care' === $C::staff_area( 'staff', 'Director of Extended Care School Program-Mother of Good Counsel', '' ), 'employer name "Counsel" is not a counselor' );
+$ok( $B::not_a_job( 'General Job Application.' ) && $B::not_a_job( 'Student Teacher/Clinical Placement' ) && ! $B::not_a_job( 'Custodian' ), 'general applications and student-teaching placements are not jobs' );
+
+$staff = array( 'role' => 'staff', 'sub_kind' => '', 'title' => 'Custodian', 'degree' => '', 'degree_basis' => '', 'licenses' => array(), 'license_basis' => 'none' ) + $sub;
+$r     = Eligibility::for_job( $staff, Profile::sanitize( $base ), array() );
+$ok( 'posting' === $r['status'] && ! $r['can_apply'] && ! $r['gaps'] && '' === $r['summary'], 'staff job with no stated requirement → read the posting, not counted as can apply' );
+$r = Eligibility::for_job( array( 'degree' => 'bachelor', 'degree_basis' => 'posted' ) + $staff, Profile::sanitize( $base ), array() );
+$ok( 'later' === $r['status'] && array( 'bachelor_degree' ) === $r['gaps'], 'staff job posting a bachelor’s → later for a diploma holder' );
+$r = Eligibility::for_job( array( 'degree' => 'bachelor', 'degree_basis' => 'posted' ) + $staff, Profile::sanitize( array( 'edu' => 'bachelor' ) + $base ), array() );
+$ok( 'posting' === $r['status'], 'staff job posting a bachelor’s → read the posting for a graduate' );
+$rows = Eligibility::needs( $staff, Profile::sanitize( $base ), array() );
+$ok( array( 'license' ) === array_column( $rows, 'id' ) && 'unknown' === $rows[0]['state'], 'staff requirement list: no invented degree, one see-the-posting row' );
+$ids = array_column( Checklist::rows( Profile::sanitize( $base ), $staff, array() ), 'id' );
+$ok( in_array( 'tb_screen', $ids, true ) && in_array( 'mandated_reporter', $ids, true ) && in_array( 'i9', $ids, true ), 'staff checklist has TB, mandated reporter and I-9' );
+$ok( ! array_intersect( array( 'sub_permit', 'teaching_license', 'transcript', 'fingerprints', 'sub_training' ), $ids ), 'staff checklist has no teaching credentials' );
+$req = \MMI_Teach\Requirements::for_posting( array( 'title' => 'Custodian', 'employer' => 'Test District', 'position_type' => 'Custodial/Maintenance', 'role' => 'staff', 'sub_kind' => '', 'subject' => 'Other / General', 'grade_band' => 'Unspecified', 'req_text' => '' ), array() );
+$ok( '' === $req['degree'] && ! $req['licenses'] && ! $req['routes'], 'staff requirements: nothing inferred' );
+
 /* ---------- checklist ---------- */
 $rows = Checklist::rows( Profile::sanitize( array( 'edu' => 'associate' ) + $base ), $sub, array() );
 $ids  = array_column( $rows, 'id' );
@@ -151,7 +191,7 @@ $rows   = Store::open_rows( array_keys( Plugin::COUNTIES ) );
 $matrix = array();
 foreach ( Profile::personas() as $key => $persona ) {
 	$p     = Profile::sanitize( $persona['profile'] );
-	$count = array_fill_keys( array( 'now', 'check', 'steps', 'later' ), 0 );
+	$count = array_fill_keys( array( 'now', 'check', 'steps', 'later', 'posting' ), 0 );
 	$apply = 0;
 	foreach ( $rows as $row ) {
 		$r = Eligibility::for_job( Eligibility::job_from_row( $row ), $p, array() );
@@ -169,7 +209,7 @@ foreach ( Profile::personas() as $key => $persona ) {
 	$paths = Eligibility::paths( $p, array() );
 	$ok( (bool) array_filter( $paths, static fn( $x ) => 'later' !== $x['status'] ) || $apply > 0, "$key has a role open today or a path in weeks" );
 }
-WP_CLI\Utils\format_items( 'table', array_map( static fn( $k, $v ) => array( 'persona' => $k ) + $v, array_keys( $matrix ), $matrix ), array( 'persona', 'now', 'check', 'steps', 'later', 'can apply' ) );
+WP_CLI\Utils\format_items( 'table', array_map( static fn( $k, $v ) => array( 'persona' => $k ) + $v, array_keys( $matrix ), $matrix ), array( 'persona', 'now', 'check', 'steps', 'later', 'posting', 'can apply' ) );
 WP_CLI::log( count( $rows ) . ' open postings checked.' );
 
 if ( $fail ) {

@@ -39,8 +39,12 @@ final class Archdiocese extends Board {
 			$text    = preg_match( '#<p>(.*?)</p>#s', $body, $m ) ? self::clean( $m[1] ) : '';
 			$heading = preg_match( '#<h6[^>]*>(.*?)</h6>#s', $body, $m ) ? self::clean( $m[1] ) : '';
 			$type    = preg_match( '#class="job-category">(.*?)</span>#s', $body, $m ) ? self::clean( $m[1] ) : '';
-			// Parish, cemetery and charity jobs share the page; only school categories count.
-			if ( '' === $text || ! in_array( $type, array( '', 'Education', 'Teaching' ), true ) || '' === self::role( $text ) ) {
+			// Parish, cemetery and charity jobs share the page. School jobs are the Education and
+			// Teaching categories, teaching and aide titles in no category, and any job whose title or
+			// place names a school (a school's custodian or business manager is filed under Technical
+			// or Professional).
+			$school_cat = in_array( $type, array( 'Education', 'Teaching' ), true ) || ( '' === $type && 'staff' !== self::role( $text ) );
+			if ( '' === $text || ! ( $school_cat || self::names_school( $text . ' ' . $heading ) ) ) {
 				continue;
 			}
 			$url = str_starts_with( $href, 'http' ) ? $href : 'https://www.archmil.org' . $href;
